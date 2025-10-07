@@ -1,17 +1,11 @@
-# sentiment_and_gen.py
 from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
 import torch
 
-# ---------- Sentiment classifier ----------
-# Using a small fine-tuned classifier for SST-2
 sentiment_pipeline = pipeline("sentiment-analysis",
                               model="distilbert-base-uncased-finetuned-sst-2-english",
                               device=0 if torch.cuda.is_available() else -1)
 
-# ---------- Text generation ----------
-# Choose generation model; pick one that fits resource constraints.
-# GPT-2 small is lightweight; GPT-Neo or GPT-J for more quality if you have resources.
-GEN_MODEL_NAME = "gpt2"  # change to "EleutherAI/gpt-neo-125M" etc. if desired
+GEN_MODEL_NAME = "gpt2" 
 
 tokenizer = AutoTokenizer.from_pretrained(GEN_MODEL_NAME)
 model = AutoModelForCausalLM.from_pretrained(GEN_MODEL_NAME)
@@ -19,7 +13,6 @@ device = 0 if torch.cuda.is_available() else -1
 if device == 0:
     model.to("cuda")
 
-# Helper: map pipeline labels to simplified sentiments
 def normalize_sentiment_label(label: str):
     label = label.lower()
     if "positive" in label:
@@ -28,7 +21,6 @@ def normalize_sentiment_label(label: str):
         return "negative"
     return "neutral"
 
-# Prompt templates (keeps generation aligned to sentiment)
 PROMPT_TEMPLATES = {
     "positive": "Write a positive, uplifting paragraph about: \"{prompt}\". Make it encouraging and optimistic.\n\n",
     "negative": "Write a critical or negative paragraph about: \"{prompt}\". Keep tone serious and highlight concerns.\n\n",
@@ -63,7 +55,6 @@ def generate_text(prompt_input: str,
     template = PROMPT_TEMPLATES.get(sentiment, PROMPT_TEMPLATES["neutral"])
     conditioned_prompt = template.format(prompt=prompt_input)
 
-    # Convert max words to max tokens approx: tokens ~ words * 1.3 (rough)
     max_length_tokens = min(1024, int(max_words * 1.6) + len(tokenizer.encode(conditioned_prompt)))
 
     input_ids = tokenizer.encode(conditioned_prompt, return_tensors="pt")
@@ -82,16 +73,12 @@ def generate_text(prompt_input: str,
         num_return_sequences=1
     )
 
-    # decode and strip the prompt part
     out_text = tokenizer.decode(output_ids[0], skip_special_tokens=True)
-    # Remove the conditioned prompt prefix if model parrots it
     if out_text.startswith(conditioned_prompt):
         generated = out_text[len(conditioned_prompt):].strip()
     else:
-        # Fallback: return whole output
         generated = out_text.strip()
 
-    # Optionally post-process to cut to requested words
     words = generated.split()
     if len(words) > max_words:
         generated = " ".join(words[:max_words]).rstrip() + "."
@@ -100,3 +87,4 @@ def generate_text(prompt_input: str,
         "sentiment_used": sentiment,
         "generated_text": generated
     }
+
