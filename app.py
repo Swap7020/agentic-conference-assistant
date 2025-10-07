@@ -1,4 +1,3 @@
-# app.py
 import streamlit as st
 from sentiment_and_gen import detect_sentiment, generate_text
 
@@ -38,3 +37,4 @@ if submit:
         st.write(out["generated_text"])
         st.markdown("---")
         st.caption(f"Sentiment used: {out['sentiment_used']}")
+
