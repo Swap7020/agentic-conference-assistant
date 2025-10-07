@@ -1,0 +1,7 @@
+streamlit>=1.25.0
+transformers>=4.30.0
+torch>=1.13.0       # or CPU-only torch if no GPU available
+sentencepiece       # if using some models requiring it
+accelerate          # optional for training
+datasets            # optional for fine-tuning
+gunicorn            # optional for deployment
